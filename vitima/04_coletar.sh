@@ -8,9 +8,10 @@ TIMEFORMAT=%R
 log "Inicio da coleta"
 
 # 1. Copia bruta dos registros
-cp -a /var/log/audit "$C/logs/"
-cp -a /var/log/auth.log* /var/log/syslog* "$C/logs/" 2>/dev/null
-journalctl --utc -o short-iso-precise > "$C/logs/journal.txt" 2>/dev/null
+cp -a /var/log/audit "$C/logs/" || aviso_erro "copia de /var/log/audit falhou"
+cp -a /var/log/auth.log* /var/log/syslog* "$C/logs/" 2>/dev/null || aviso_erro "copia do auth.log/syslog falhou"
+journalctl --utc -o short-iso-precise > "$C/logs/journal.txt" 2>/dev/null || aviso_erro "exportacao do journal falhou"
+confere_arquivo "$C/logs/audit/audit.log"; confere_arquivo "$C/logs/journal.txt"
 
 # 2. auditd: consultas por chave e relatorios
 for k in comandos_executados alteracao_usuarios alteracao_senhas alteracao_grupos alteracao_sudoers \
@@ -32,12 +33,16 @@ grep -E "sudo|useradd|usermod|sshd|session (opened|closed)" /var/log/auth.log > 
 grep -iE "cron" /var/log/syslog > "$C/rsyslog/syslog_cron.txt"
 
 # 4. AIDE
+# O AIDE usa codigos 1 a 7 para indicar alteracoes encontradas; 14 ou mais indicam erro de execucao
 { time aide --config "$AIDE_CONF" --check > "$C/aide/aide_check.txt"; } 2> "$C/aide/tempo_aide_check.txt"
-echo "codigo_saida=$?" >> "$C/aide/tempo_aide_check.txt"
+rc_aide=$?
+echo "codigo_saida=$rc_aide" >> "$C/aide/tempo_aide_check.txt"
+[ "$rc_aide" -lt 14 ] || aviso_erro "aide --check falhou (codigo $rc_aide)"
+confere_arquivo "$C/aide/aide_check.txt"
 cp /etc/aide/aide.conf.d/99_tcc_exclusoes "$C/aide/exclusoes_aide_final.txt" 2>/dev/null
 
 # 5. Osquery (estado final)
-"$SCRIPTS/snapshot_osquery.sh" depois
+"$SCRIPTS/snapshot_osquery.sh" depois || aviso_erro "captura final do Osquery falhou"
 
 # 6. Historicos e artefatos de persistencia
 for h in /home/*/.bash_history /root/.bash_history; do
@@ -61,14 +66,20 @@ cp -a "$EVID/osquery" "$EVID/ruido" "$C/" 2>/dev/null
 cp "$EVID"/overhead*.* "$C/" 2>/dev/null
 
 # 8. Integridade das evidencias (cadeia de custodia)
-( cd "$C" && find . -type f ! -name hashes.sha256 -print0 | sort -z | xargs -0 sha256sum > hashes.sha256 )
+( cd "$C" && find . -type f ! -name hashes.sha256 -print0 | sort -z | xargs -0 sha256sum > hashes.sha256 ) \
+  || aviso_erro "calculo dos resumos SHA-256 falhou"
+confere_arquivo "$C/hashes.sha256"
 # Destino do pacote: pasta do usuario nao-root que invocou o sudo. Em caso de
 # sudo -i encadeado, SUDO_USER pode virar "root"; nesse caso usa-se pesquisador.
 DEST_USER="$ADMIN"; [ "$DEST_USER" = root ] && DEST_USER=pesquisador
 DEST_HOME=$(getent passwd "$DEST_USER" | cut -d: -f6)
 [ -d "$DEST_HOME" ] || DEST_HOME=/home/pesquisador
 SAIDA="$DEST_HOME/coleta_vitima.tar.gz"
-tar czf "$SAIDA" -C "$EVID" coleta
+tar czf "$SAIDA" -C "$EVID" coleta || falha "criacao do pacote $SAIDA falhou"
 chown "$DEST_USER:$DEST_USER" "$SAIDA"
 sha256sum "$SAIDA" | tee "$EVID/coleta_vitima.tar.gz.sha256"
+if [ "$ERROS" -gt 0 ]; then
+  log "Coleta concluida COM $ERROS ERRO(S): $SAIDA (veja $EVID/execucao_scripts.log)"
+  exit 2
+fi
 log "Coleta concluida: $SAIDA"

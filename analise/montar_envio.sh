@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Junta em envio_tcc.zip os arquivos necessarios para escrever o Capitulo 4.
+# Junta em envio_tcc.zip os resultados da analise e os extratos da coleta (sem registros brutos completos).
 # Executar na pasta raiz do roteiro (onde estao hospedeiro/, analise/ e coleta/).
 set -uo pipefail
 E=envio_tcc; rm -rf "$E" "$E.zip"; mkdir -p "$E"

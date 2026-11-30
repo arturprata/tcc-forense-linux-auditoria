@@ -14,7 +14,7 @@ B03,Chave SSH autorizada,Sim,Nao,Nao,Parcial,Parcial,Nao,auditd: mkdir ~/.ssh e 
 B04,Script de manutencao de acesso,Sim,Nao,Nao,Parcial,Parcial,Nao,auditd: criacao de ~/.cache/.atualiza.sh e chmod +x; AIDE: arquivo adicionado; Osquery: apenas o diretorio oculto ~/.cache
 B05,Tarefa agendada (cron),Sim,Sim,Sim,Parcial,Parcial,Nao,auditd: crontab - e escrita em crontabs (persistencia_cron); syslog: crontab REPLACE (alvo) e execucoes CMD a cada 5 min; AIDE: crontabs/alvo adicionado; Osquery: entrada */5 com o comando
 B06,Persistencia no shell do usuario,Sim,Nao,Nao,Sim,Nao,Nao,auditd: escrita em ~/.bashrc pelo auid 1001 (conteudo nao registrado); AIDE: hash de ~/.bashrc alterado
-C01,Diretorio oculto,Sim,Nao,Nao,Parcial,Parcial,Nao,auditd: mkdir ~/.cache/.ferramentas; AIDE: diretorio adicionado; Osquery: apenas ~/.cache
+C01,Diretorio oculto,Sim,Nao,Nao,Parcial,Nao,Nao,auditd: mkdir ~/.cache/.ferramentas; AIDE: diretorio adicionado; Osquery: sem evidencia da criacao (apenas ~/.cache, ja criado na B04)
 C02,Download de ferramenta simulada,Sim,Nao,Nao,Parcial,Nao,Nao,"auditd: curl com a URL completa, conexao e criacao do arquivo; AIDE: arquivo ferramenta.sh adicionado, sem origem"
 C03,Permissao de execucao,Sim,Nao,Nao,Parcial,Nao,Nao,"auditd: chmod +x (alteracao_home); AIDE: arquivo novo ja com permissao final, sem distinguir a acao"
 C04,Copia para /tmp,Sim,Nao,Nao,Nao,Nao,Nao,auditd: cp para /tmp/backdoor.sh (alteracao_tmp); arquivo removido no F01 antes da coleta

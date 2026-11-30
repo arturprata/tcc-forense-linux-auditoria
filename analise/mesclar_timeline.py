@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Une a timeline do Plaso (CSV l2tcsv) aos eventos normalizados (auditd e Osquery), restringe ao
 intervalo do experimento e associa cada evento a acao do gabarito em execucao naquele instante.
+A coluna acao_gabarito e uma associacao apenas temporal (a acao em curso no instante do evento) e
+nao prova que o evento foi causado por ela: um servico do sistema pode registrar algo durante uma
+acao sem relacao com ela. As evidencias validadas por atributos do evento (auid, programa, comando,
+arquivo e resultado da operacao) sao as da coluna evidencia_observada de resultados/cobertura.csv.
 Uso: python3 mesclar_timeline.py gabarito.csv super_timeline.csv --plaso timeline_plaso.csv \
          --extra audit_eventos.csv osquery_diff.csv [--margem 5] \
-         [--excluir-auid <uid do pesquisador>] [--excluir-usuario pesquisador]"""
+         [--excluir-auid <uid do pesquisador>] [--excluir-usuario pesquisador] \
+         [--excluir-janela INICIO FIM]"""
 import argparse, bisect, csv, re, sys
 from datetime import datetime, timedelta, timezone
 
