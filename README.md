@@ -30,7 +30,7 @@ O experimento simula, em uma máquina virtual Debian 13, um comprometimento a pa
 
 ## Como reproduzir
 
-1. Crie a VM e instale o Debian conforme a seção 3 do `ROTEIRO.md` (contas `pesquisador` e `alvo`, IP fixo `192.168.56.10` na rede *host-only*).
+1. Crie a VM e instale o Debian conforme a seção 3 do `ROTEIRO.md` (contas `pesquisador` e `alvo`, IP fixo `192.168.56.10` na rede *host-only*). Para pular a instalação e a configuração, importe a VM pronta (seção [Máquina virtual pronta](#máquina-virtual-pronta-antes-do-cenário)) e siga direto para o cenário.
 2. Ajuste `hospedeiro/ambiente.conf`, se necessário.
 3. Siga o `ROTEIRO.md` na ordem: preparação (`00_preparar.sh`), sobrecarga (`01_medir_overhead.sh 5000 5`), ruído (`02_medir_ruido.sh 60`), *baseline* (`03_baseline.sh`), cenário (ações de `hospedeiro/plano_acoes.tsv`, registradas com `registrar_acao.sh`), coleta (`04_coletar.sh`) e análise (`analise/`).
 4. Gere a chave SSH usada na ação B03 com `ssh-keygen`; a chave privada não faz parte deste repositório.
@@ -43,7 +43,40 @@ O experimento simula, em uma máquina virtual Debian 13, um comprometimento a pa
 - `dados/caderno_de_campo.md`: registro da execução, incluindo as ocorrências fora do esperado.
 - `dados/hashes.sha256`: resumos SHA-256 dos arquivos coletados. O arquivo `dados/auditd/ausearch_comandos_executados.txt` foi compactado com `xz` por causa do tamanho; o resumo registrado refere-se ao conteúdo descompactado (`xz -dc arquivo.xz | sha256sum`).
 
-Não estão incluídos: imagens de disco da VM (`.vdi`, `.raw`), o arquivo `.plaso` e a chave privada de teste. O pacote bruto da coleta (`coleta_vitima.tar.gz`) está disponível na seção *Releases* (versão v1.0), com seu resumo SHA-256. As imagens de disco e os *snapshots* da máquina virtual são mantidos pelo autor e podem ser disponibilizados mediante solicitação.
+Não estão incluídos: as imagens de disco originais da VM (`.vdi`, `.raw`) e seus *snapshots*, o arquivo `.plaso` e a chave privada de teste. O pacote bruto da coleta (`coleta_vitima.tar.gz`) está disponível na seção *Releases* (versão v1.0), com seu resumo SHA-256. A VM no estado anterior ao cenário está disponível para *download* (seção seguinte).
+
+## Máquina virtual pronta (antes do cenário)
+
+Para repetir o cenário sem refazer a instalação, está disponível a máquina vítima no estado imediatamente anterior à primeira ação do invasor (*snapshot* `02-baseline`, 12/11/2026 04:05 UTC): ferramentas instaladas e configuradas, regras do `auditd` carregadas, banco de referência do AIDE e primeira captura do Osquery já criados.
+
+| Item | Valor |
+|---|---|
+| Arquivo | `tcc-vitima-pre-cenario.ova` (exportação do VirtualBox) |
+| *Download* | COLE_AQUI_O_LINK |
+| SHA-256 | `e657c10d17624a4e5b13191c60e4c88de1fabd3d0b807960a568adbaef27da51` |
+
+Antes de importar, confira a integridade do arquivo:
+
+```bash
+sha256sum tcc-vitima-pre-cenario.ova
+```
+
+Para usar:
+
+1. No hospedeiro, crie uma rede *host-only* `192.168.56.1/24` no VirtualBox (Arquivo → Ferramentas → Gerenciador de Rede).
+2. Importe o arquivo em Arquivo → Importar Appliance e associe a segunda placa de rede a essa rede *host-only*.
+3. Inicie a VM. A vítima responde em `192.168.56.10` por SSH.
+
+Contas de teste (senhas usadas somente neste experimento):
+
+| Conta | Senha | Papel |
+|---|---|---|
+| `pesquisador` | `123mudar` | preparação e coleta (membro do grupo `sudo`) |
+| `alvo` | `123mudar` | conta usada pelo invasor simulado |
+
+A conta `root` não é necessária: as tarefas administrativas são feitas com `sudo` a partir da conta `pesquisador`.
+
+Observações: as regras do `auditd` são carregadas já travadas (`-e 2`) a cada inicialização, como no experimento; o relógio da VM é ajustado por NTP, de modo que os horários de uma nova execução serão os da nova data. A chave privada usada na ação B03 não está incluída: gere outra com `ssh-keygen` (passo 4 de "Como reproduzir").
 
 Observações sobre os dados: a captura intermediária do Osquery (ação X01) foi executada, por engano, a partir da sessão da conta `alvo`; por isso, os registros entre 04:35:00 e 04:40:30 UTC foram desconsiderados na análise (`--excluir-janela`). Detalhes no caderno de campo e no Capítulo 4 do trabalho.
 
