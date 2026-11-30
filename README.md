@@ -52,7 +52,7 @@ Para repetir o cenário sem refazer a instalação, está disponível a máquina
 | Item | Valor |
 |---|---|
 | Arquivo | `tcc-vitima-pre-cenario.ova` (exportação do VirtualBox) |
-| *Download* | COLE_AQUI_O_LINK |
+| *Download* | [Google Drive](https://drive.google.com/file/d/1gxh0Bi-y6IyPcJ4wApu7MgcwO2PGDeQc/view?usp=sharing) |
 | SHA-256 | `e657c10d17624a4e5b13191c60e4c88de1fabd3d0b807960a568adbaef27da51` |
 
 Antes de importar, confira a integridade do arquivo:
